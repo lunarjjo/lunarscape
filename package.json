@@ -1,0 +1,26 @@
+{
+  "name": "lunarscape",
+  "version": "0.1.0",
+  "description": "Generative lunar landscape posters from a phrase — deterministic, zero-dependency, offline.",
+  "bin": {
+    "lunarscape": "bin/lunarscape.js"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node tools/build-demo.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "generative-art",
+    "svg",
+    "poster",
+    "lunar",
+    "moon",
+    "creative-coding",
+    "zero-dependency",
+    "cli"
+  ],
+  "license": "MIT"
+}

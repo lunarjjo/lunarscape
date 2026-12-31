@@ -1,0 +1,9 @@
+# dependencies (none at runtime, but keep npm noise out)
+node_modules/
+
+# generated static gallery (built in CI and deployed to Pages)
+demo/
+
+# local scratch
+*.tmp
+.DS_Store

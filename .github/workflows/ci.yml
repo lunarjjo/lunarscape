@@ -1,0 +1,56 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: test (node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["18", "20", "22", "24"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: node --test
+      - name: cli smoke
+        run: |
+          node bin/lunarscape.js "quiet night over the city" --seed 42 --palette aurora --aspect square --phase 0.5 --out /tmp/poster.svg
+          head -c 4 /tmp/poster.svg | grep -q '<svg'
+          grep -q 'viewBox="0 0 1000 1000"' /tmp/poster.svg
+          node bin/lunarscape.js --list-palettes | grep -q midnight
+          node bin/lunarscape.js --date 2000-01-07 --palette mono | grep -q 'new moon'
+
+  smoke:
+    name: playground smoke (real server)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: boot playground and probe
+        run: |
+          node bin/lunarscape.js serve --port 4199 > /tmp/serve.log 2>&1 &
+          SRV=$!
+          for i in $(seq 1 40); do
+            curl -sf http://127.0.0.1:4199/api/palettes >/dev/null && break
+            sleep 0.25
+          done
+          curl -sf http://127.0.0.1:4199/ | grep -q "lunarscape"
+          curl -sf http://127.0.0.1:4199/api/palettes | grep -q midnight
+          curl -sf "http://127.0.0.1:4199/api/poster?text=smoke&palette=aurora&aspect=story&phase=0.5" | grep -q '<svg'
+          curl -sf -o /dev/null -w '%{http_code}' "http://127.0.0.1:4199/api/poster?palette=neon" | grep -q 400
+          node tools/build-demo.js
+          grep -q "quiet night over the city" demo/index.html
+          ls demo/posters/*.svg | wc -l | grep -q 8
+          kill $SRV
+          wait $SRV 2>/dev/null || true
+          echo "SMOKE-OK"
